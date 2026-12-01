@@ -48,6 +48,12 @@ Chaque entrée : le symptôme, puis la parade.
   `params` est une promesse ; `dynamicParams` n'est plus disponible. Une page à
   paramètre sans `generateStaticParams` + `ensureStatic: "navigation"` rend d'abord
   une coquille 200 pour un paramètre inconnu, puis garde un 404 en cache.
+- **« URL data outside of Suspense »** (bouton orange « Insight » en dev) : la page
+  lit `params` hors d'un `<Suspense>`, la navigation ne peut pas être instantanée.
+  Correction : la page rend `<Suspense fallback={<Squelette />}>` autour d'un
+  composant qui lit `params` ; `ensureStatic: "navigation"` reste compatible.
+  Ensuite, **en dev seulement**, un paramètre inconnu répond 200 (page
+  introuvable affichée) : vérifier le 404 sur `next build` + `next start`.
 - **Types des routes** : `tsc` seul ne les connaît pas. Lancer le script
   `typecheck` du site (`next typegen` puis `tsc`).
 - **CSS périmé d'un build à l'autre** avec `@tailwindcss/turbopack` 4.3.3 (version
