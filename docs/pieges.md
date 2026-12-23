@@ -135,6 +135,22 @@ Chaque entrée : le symptôme, puis la parade.
   au site (la commande reste « réservée »). Parade : `stripe listen --api-key <clé
   du site>` (le secret `whsec_…` est propre à chaque compte : le reprendre avec
   `--print-secret`).
+- **`stripe listen` exige désormais la liste des avis** (décembre 2026) : sans
+  option, il répond « must specify events to forward using --events,
+  --all-snapshot, or --all-thin ». Ne transmettre que ceux que le site écoute :
+  `--events checkout.session.completed,checkout.session.expired`. Jamais de
+  chevrons `<…>` tapés tels quels : zsh les lit comme un fichier à ouvrir.
+- **L'outil Stripe refuse les anciennes clés `sk_test_`** (« legacy-style API
+  key, unsupported by the CLI ») : ne plus passer `--api-key`, mais relier
+  l'outil au compte du client avec `stripe login`. Il garde **plusieurs
+  comptes** et n'en utilise qu'un : `stripe switch` pour choisir la ligne
+  « Test mode » du client (sandbox, jamais « live »), puis vérifier le point
+  vert « active » avec `stripe login`. Sur la page d'autorisation, ne cocher
+  que « Mode test » : un accès au compte de production accordé par erreur ne
+  se décoche plus, il se retire dans le tableau de bord Stripe du client.
+- **Resend refuse les adresses `example.com`** en essai (« Please use our
+  testing email address ») : payer et se rétracter avec
+  `delivered@resend.dev`, l'adresse d'essai officielle de Resend.
 - **Une page de paiement Stripe vit 30 minutes au moins** : pour essayer
   l'expiration sans attendre, `stripe checkout sessions expire <id> --api-key
   <clé>` envoie le même avis `checkout.session.expired`.
