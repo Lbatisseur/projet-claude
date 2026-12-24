@@ -9,7 +9,7 @@ aussi de nom de projet chez Vercel.
 L'outil en ligne de commande de Vercel, lancé par `npx` dans une version fixée :
 
 ```bash
-npx -y vercel@65.14.0 <commande> --cwd "<site>"
+npx -y vercel@69.7.0 <commande> --cwd "<site>"
 ```
 
 Avant chaque livraison, compare avec la dernière version (`npm view vercel
@@ -23,11 +23,11 @@ jour ce fichier.
 ## 1. Connexion
 
 ```bash
-npx -y vercel@65.14.0 whoami
+npx -y vercel@69.7.0 whoami
 ```
 
 Non connecté : demande à l'utilisateur de taper lui-même
-`! npx -y vercel@65.14.0 login` (connexion dans le navigateur ; tu ne vois jamais ses
+`! npx -y vercel@69.7.0 login` (connexion dans le navigateur ; tu ne vois jamais ses
 identifiants), puis relance `whoami`. Vérifie que le compte est celui prévu par la
 ligne « Hébergeur » du cadrage (compte du prestataire, ou compte du client).
 
@@ -36,7 +36,7 @@ ligne « Hébergeur » du cadrage (compte du prestataire, ou compte du client).
 Premier déploiement seulement (sinon `<site>/.vercel/project.json` existe déjà) :
 
 ```bash
-npx -y vercel@65.14.0 link --yes --project <identifiant> --cwd "<site>"
+npx -y vercel@69.7.0 link --yes --project <identifiant> --cwd "<site>"
 ```
 
 Il crée le projet chez Vercel et le lien local `<site>/.vercel/` (exclu de git par
@@ -60,7 +60,16 @@ le demander :
 
   Si le site a déjà un `vercel.json` (en-têtes de sécurité, par exemple), ajoute
   la clé `git` à côté. Le script des prérequis refuse la livraison tant qu'elle
-  manque.
+  manque. Pour un dépôt privé auquel l'application GitHub de Vercel n'a pas
+  accès, `link` répond « repository couldn't be found » : le projet est quand
+  même créé, et c'est le résultat voulu (constaté le 2026-12-24).
+
+- **Il choisit la région des fonctions et la version de Node.js.** Par défaut
+  (2026-12-24) : Washington (`iad1`) et Node 26. Vérifie avec
+  `npx -y vercel@69.7.0 project inspect <identifiant> --cwd "<site>"` : un site
+  dont la base est en Europe fixe `"regions": ["fra1"]` (Francfort) dans
+  `vercel.json`, et le `package.json` fixe `"engines": { "node": "24.x" }`, la
+  version sur laquelle tourne `/verifier`.
 
 - **Il écrit un `.env.local`** contenant un jeton temporaire d'accès aux services
   de Vercel (`VERCEL_OIDC_TOKEN`). Le fichier est exclu de git ; ne le lis jamais
@@ -72,7 +81,7 @@ Liste les variables nécessaires d'après `<site>/.env.example`, puis celles dé
 connues de Vercel :
 
 ```bash
-npx -y vercel@65.14.0 env ls --environment production --cwd "<site>"
+npx -y vercel@69.7.0 env ls --environment production --cwd "<site>"
 ```
 
 Pour chaque **clé secrète** manquante, l'utilisateur copie la clé (tableau de bord
@@ -80,7 +89,7 @@ Stripe, Resend…), puis tape lui-même cette commande, qui la lit dans son
 presse-papiers sans l'afficher :
 
 ```
-! pbpaste | npx -y vercel@65.14.0 env add <NOM> --environment production --sensitive --yes --cwd "<site>"
+! pbpaste | npx -y vercel@69.7.0 env add <NOM> --environment production --yes --cwd "<site>"
 ```
 
 Lancée avec `!`, la commande n'a pas de terminal interactif : sans valeur sur
@@ -92,7 +101,7 @@ Une valeur **non secrète** (adresse email, adresse du site) peut être ajoutée
 par toi, en clair sur l'entrée standard :
 
 ```bash
-printf '%s' '<valeur>' | npx -y vercel@65.14.0 env add <NOM> --environment production --yes --cwd "<site>"
+printf '%s' '<valeur>' | npx -y vercel@69.7.0 env add <NOM> --environment production --yes --cwd "<site>"
 ```
 
 Contrôle ensuite avec `env ls` que chaque variable existe : une commande qui
@@ -102,6 +111,17 @@ Contrôle ensuite avec `env ls` que chaque variable existe : une commande qui
 |---|---|---|
 | Clé Stripe | Clé de **test** (`sk_test_…`) : compte de test du prestataire pour une démo, mode test du compte du client sinon | Clé **réelle restreinte** du client (`rk_live_…`, droits limités à la création des paiements) |
 | Adresse du site (`SITE_URL`) | `https://<identifiant>.vercel.app` | `https://<domaine>` |
+
+Depuis la version 69, toute variable est stockée comme **secrète** par défaut
+(illisible dans le tableau de bord et par `env pull`) : `--sensitive` est
+inutile, et l'environnement se donne par `--environment production`
+(l'ancienne forme `env add NOM production` est dépréciée). Un secret
+technique que personne n'a besoin de connaître (`CRON_SECRET`, clé d'empreinte)
+se génère directement chez Vercel, sans que sa valeur s'affiche :
+`openssl rand -hex 32 | tr -d '\n' | npx -y vercel@69.7.0 env add <NOM> --environment production --yes --cwd "<site>"`.
+
+L'utilisateur colle **seulement** la commande : rien après le chemin du site
+(une adresse collée à la suite a été lue comme un nom de dossier, 2026-12-24).
 
 N'utilise jamais `--value` : la valeur passerait par toi. Changer une variable
 demande de redéployer pour qu'elle soit prise en compte.
@@ -119,7 +139,7 @@ exister chez Vercel : contrôle-le avec `env ls`. La clé `secret` ou
 ## 4. Déployer
 
 ```bash
-npx -y vercel@65.14.0 deploy --prod --yes --cwd "<site>"
+npx -y vercel@69.7.0 deploy --prod --yes --cwd "<site>"
 ```
 
 Le hook `confirmer-production` demande la confirmation de l'utilisateur. Piloté
@@ -127,7 +147,7 @@ par un agent, l'outil répond en JSON : il donne l'adresse du déploiement et
 l'adresse stable du site, `https://<identifiant>.vercel.app`. Vérifie ensuite :
 
 ```bash
-npx -y vercel@65.14.0 inspect <adresse-du-déploiement> --cwd "<site>"
+npx -y vercel@69.7.0 inspect <adresse-du-déploiement> --cwd "<site>"
 curl -s -o /dev/null -w "%{http_code}\n" https://<identifiant>.vercel.app
 ```
 
@@ -144,8 +164,8 @@ version de Node) : corrige-la, ne contourne jamais une vérification.
 ## 5. Domaine (mise en ligne seulement)
 
 ```bash
-npx -y vercel@65.14.0 domains add <domaine> <identifiant> --cwd "<site>"
-npx -y vercel@65.14.0 domains inspect <domaine>
+npx -y vercel@69.7.0 domains add <domaine> <identifiant> --cwd "<site>"
+npx -y vercel@69.7.0 domains inspect <domaine>
 ```
 
 `inspect` donne les enregistrements DNS à créer chez le registraire du domaine (là
@@ -159,7 +179,7 @@ heures), puis redéploie.
 Si la vérification en ligne échoue sur un site déjà ouvert au public :
 
 ```bash
-npx -y vercel@65.14.0 rollback --cwd "<site>"
+npx -y vercel@69.7.0 rollback --cwd "<site>"
 ```
 
 Le site revient instantanément à la version précédente ; la nouvelle reste
