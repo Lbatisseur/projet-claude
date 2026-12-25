@@ -20,6 +20,20 @@ jour ce fichier.
 `env run`, qui recopient les clés en clair. Pour savoir quelles variables existent,
 `env ls` suffit : il n'affiche que les noms.
 
+Écris la commande en entier à chaque appel : rangée dans une variable du shell
+(`V="npx -y vercel@69.7.0"; $V env …`), zsh ne la découpe pas en mots et ne
+lance rien (« command not found »), et un filtre `grep` en aval peut masquer
+l'erreur (constaté le 2026-12-25).
+
+**Confirmations exigées par l'outil** (depuis la 69.7, quand un agent le
+pilote) : une commande destructrice ou qui touche la production (`env remove`,
+`firewall publish`…) ne s'exécute pas avec `--yes` seul. Elle répond en JSON
+`"confirmation_required"` et donne la commande à relancer, avec
+`--confirm-name <cible>` (et `--effects-digest <empreinte>` pour le pare-feu).
+Montre ses effets (`data.effects`) à l'utilisateur et ne relance qu'après son
+accord. Pour retirer une variable, écris `env remove` : le hook
+`block-permanent-delete` lit `env rm` comme une suppression de fichier.
+
 ## 1. Connexion
 
 ```bash
@@ -173,6 +187,38 @@ où il a été acheté). Selon la ligne « Nom de domaine » du cadrage, c'est
 l'utilisateur ou le client qui les crée ; rédige-lui les valeurs exactes. Relance
 `inspect` jusqu'à ce que le domaine soit vérifié (de quelques minutes à quelques
 heures), puis redéploie.
+
+Dès que le DNS pointe vers Vercel, le domaine sert le **déploiement en cours**,
+même s'il s'agit encore de la recette : ne crée les enregistrements qu'au
+moment de la mise en ligne, ou préviens l'utilisateur.
+
+Le domaine nu et `www` servent d'abord le site en double. Redirige `www` vers
+le domaine nu (redirection permanente 308), avec l'accord de l'utilisateur :
+
+```bash
+npx -y vercel@69.7.0 api /v9/projects/<identifiant>/domains/www.<domaine> -X PATCH -F redirect=<domaine> -F redirectStatusCode=308 --cwd "<site>"
+curl -sI 'https://www.<domaine>/une-page?x=1'   # 308, location: https://<domaine>/une-page?x=1
+```
+
+## 6. Pare-feu (limites d'appels)
+
+Les limites d'appels par adresse IP demandées par la fiche du site se règlent
+avec l'outil, sans le tableau de bord (constaté le 2026-12-25, offre Pro) :
+
+```bash
+npx -y vercel@69.7.0 firewall rules add "<nom>" --description "<pourquoi>" --condition '<JSON>' --action rate_limit --rate-limit-requests <n> --rate-limit-window <secondes> --rate-limit-keys ip --yes --cwd "<site>"
+npx -y vercel@69.7.0 firewall diff --cwd "<site>"
+npx -y vercel@69.7.0 firewall publish --cwd "<site>"   # demande --confirm-name et --effects-digest
+npx -y vercel@69.7.0 firewall status --cwd "<site>"    # « Rules  N active »
+```
+
+Conditions utiles : toute Server Action de Next.js, quel que soit le chemin,
+`{"type":"header","key":"next-action","op":"ex"}` ; une page,
+`{"type":"path","op":"eq","value":"/panier"}`. `add` ne fait qu'un brouillon :
+rien ne s'applique avant `publish`, qui agit tout de suite, sans redéploiement.
+Une IP qui dépasse la limite reçoit `429` jusqu'à la fin de la fenêtre. Les
+clés autres que l'adresse IP (en-tête, empreinte) demandent l'option payante
+« Priority ».
 
 ## Revenir en arrière
 
