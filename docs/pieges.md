@@ -122,6 +122,16 @@ Chaque entrée : le symptôme, puis la parade.
   (« Cloudflare Inc. »).
 - **`vercel link`** écrit un jeton dans le fichier d'environnement local (protégé
   par le hook des secrets) ; l'outil Vercel répond en JSON quand il détecte un agent.
+- **Infomaniak refuse un DKIM saisi en TXT** (« Merci de sélectionner le type
+  DKIM ») : choisir le type **DKIM** dans la zone DNS, avec le sous-type TXT, la
+  source `<sélecteur>._domainkey` et la valeur `p=…` complète. Les tableaux de
+  bord (Resend…) tronquent les longues valeurs à l'écran (« […] ») : relever la
+  valeur entière dans le texte de la page, puis contrôler la clé (`base64 -d |
+  openssl pkey -pubin -inform DER -noout -text`) et l'enregistrement
+  (`dig @ns11.infomaniak.ch`).
+- **Copier une valeur depuis le Chrome piloté par l'agent** peut échouer (bouton
+  « Copier » sans effet) : l'utilisateur rouvre la même page dans un autre
+  navigateur pour copier un secret.
 
 ## Paiement, services tiers, versions
 
@@ -147,7 +157,11 @@ Chaque entrée : le symptôme, puis la parade.
   « Test mode » du client (sandbox, jamais « live »), puis vérifier le point
   vert « active » avec `stripe login`. Sur la page d'autorisation, ne cocher
   que « Mode test » : un accès au compte de production accordé par erreur ne
-  se décoche plus, il se retire dans le tableau de bord Stripe du client.
+  se décoche plus, il se retire dans le tableau de bord Stripe du client :
+  *Paramètres → Informations personnelles → Sessions OAuth*, ligne « Stripe
+  CLI », menu « … » → « Modifier les autorisations », corbeille de la ligne
+  « Production », puis le bouton d'autorisation pour enregistrer (les clés de
+  l'outil n'apparaissent pas dans *Clés API*).
 - **Resend refuse les adresses `example.com`** en essai (« Please use our
   testing email address ») : payer et se rétracter avec
   `delivered@resend.dev`, l'adresse d'essai officielle de Resend.
